@@ -8,9 +8,8 @@ export function config(env=process.env){
  // Vercel requests must use project OIDC so the project spending budget applies.
  const gateway=env.VERCEL_OIDC_TOKEN||(env.VERCEL==="1"?"":env.AI_GATEWAY_API_KEY||"");
  // Use a complete credential pair; the Marketplace injects KV_REST_API_*.
- const direct=Boolean(env.UPSTASH_REDIS_REST_URL&&env.UPSTASH_REDIS_REST_TOKEN);
- const redis=direct?env.UPSTASH_REDIS_REST_URL:env.KV_REST_API_URL||"";
- const redisToken=direct?env.UPSTASH_REDIS_REST_TOKEN:env.KV_REST_API_TOKEN||"";
+ const pairs=[[env.UPSTASH_REDIS_REST_URL,env.UPSTASH_REDIS_REST_TOKEN],[env.KV_REST_API_URL,env.KV_REST_API_TOKEN],[env.STORAGE_KV_REST_API_URL,env.STORAGE_KV_REST_API_TOKEN]];
+ const [redis,redisToken]=pairs.find(([url,token])=>Boolean(url&&token))||["",""];
  let redisValid=false;try{const u=new URL(redis);redisValid=u.protocol==="https:"&&u.hostname.endsWith(".upstash.io")&&!u.username&&!u.password&&!u.search&&!u.hash;}catch{}
  return {ready:env.SIGNALLENS_AI_ENABLED==="true"&&key.length>=32&&Boolean(gateway)&&redisValid&&Boolean(redisToken),key,gateway,redis,redisToken};
 }
