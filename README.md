@@ -1,24 +1,15 @@
-# SignalLens
-Independent read-only prediction market research workspace by Samer Tallauze.
-
-## MVP
-- Public Gamma API snapshot with market search and sorting
-- Public CLOB price history for the first outcome
-- Research context and original resolution descriptions
-- Device-local watchlist, English and Arabic RTL interface
-- Explicitly labeled fictional sample mode when source data is unavailable
-
-Market questions and descriptions are displayed in the original language from the source. The interface is bilingual; no automated translation or AI-generated summaries are enabled. No wallets, order execution, deposits, trading recommendations, authentication, or paid services.
-
-## Deployment
-Native HTML, CSS, JavaScript, and two Vercel Node.js functions. No third-party dependencies or secrets. Import this repository into Vercel (framework preset Other) or use Vercel CLI. No build step required. For local development use vercel dev after installing the Vercel CLI and linking your project.
-
-API endpoints:
-- GET /api/markets
-- GET /api/history?token=TOKEN_ID&interval=1w
-
-Source docs: https://docs.polymarket.com/
-Data can be delayed or unavailable. Market prices are not objective probabilities. Not affiliated with Polymarket.
-
-## Next steps
-Add source-grounded AI summaries only after a secured backend with authentication, rate limits, evaluation and budget controls is configured. Confirm grant eligibility for a read-only project; do not imply funding approval.
+# SignalLens v2.0
+Independent, read-only research workspace by Samer Tallauze. Not affiliated with Polymarket. No execution, deposits, or betting recommendations.
+## Features
+Public Gamma API snapshot, Data API v2 outcome history, market discovery and comparison, local watchlist, English/Arabic UI, downloadable research notes. Market questions and rules retain source language. All results are source data, not verified forecasts.
+## Build
+Node.js 22. Run npm test and npm run build. Vercel uses the Other preset, dist output and api/ Node functions.
+## AI research (restricted, disabled by default)
+The server retrieves the market by ID and sends bounded market metadata to Vercel AI Gateway (openai/gpt-5.4-mini). No open prompt or exposed provider credentials. The endpoint requires all of:
+- SIGNALLENS_AI_ENABLED=true
+- SIGNALLENS_RESEARCH_KEY: generate a strong random secret of at least 32 characters; share only with authorized reviewers, never commit or place in a URL.
+- Vercel OIDC (VERCEL_OIDC_TOKEN) or a server-side AI_GATEWAY_API_KEY.
+- UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN for an atomic global rate limit of 10 requests per hour. If Redis fails, no AI request is made.
+Configure a small AI Gateway project budget in the dashboard before enabling, then redeploy. No paid service is provisioned automatically. POST /api/summary accepts only market id and en/ar language with an Authorization bearer research key. GET returns readiness only. The model's text is not verified news and must be checked against the linked original source. The app never stores the research key locally.
+## Data source
+https://docs.polymarket.com/ — Gamma markets and Data API v2 prices-history. Historical data may be missing or delayed. No fabricated live chart.
