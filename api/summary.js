@@ -3,10 +3,11 @@ import {normalizeMarket} from "./markets.js";
 const MODEL="openai/gpt-5.4-mini";
 const digest=x=>createHash("sha256").update(x).digest();
 export const matches=(provided,expected)=>typeof provided==="string"&&typeof expected==="string"&&timingSafeEqual(digest(provided),digest(expected));
-export function config(env=process.env){
+export function config(env=process.env,headers={}){
  const key=env.SIGNALLENS_RESEARCH_KEY||"";
  // Vercel requests must use project OIDC so the project spending budget applies.
- const gateway=env.VERCEL_OIDC_TOKEN||(env.VERCEL==="1"?"":env.AI_GATEWAY_API_KEY||"");
+ const runtimeToken=env.VERCEL==="1"&&typeof headers["x-vercel-oidc-token"]==="string"?headers["x-vercel-oidc-token"]:"";
+ const gateway=runtimeToken||env.VERCEL_OIDC_TOKEN||(env.VERCEL==="1"?"":env.AI_GATEWAY_API_KEY||"");
  // Use a complete credential pair; the Marketplace injects KV_REST_API_*.
  const pairs=[[env.UPSTASH_REDIS_REST_URL,env.UPSTASH_REDIS_REST_TOKEN],[env.KV_REST_API_URL,env.KV_REST_API_TOKEN],[env.STORAGE_KV_REST_API_URL,env.STORAGE_KV_REST_API_TOKEN]];
  const [redis,redisToken]=pairs.find(([url,token])=>Boolean(url&&token))||["",""];
@@ -29,7 +30,7 @@ export function parseBrief(content){
 }
 export default async function handler(req,res){
  res.setHeader("Cache-Control","no-store");
- const c=config();
+ const c=config(process.env,req.headers||{});
  if(req.method==="GET")return res.status(200).json({available:c.ready,mode:c.ready?"restricted":"not-configured"});
  if(req.method!=="POST"){res.setHeader("Allow","GET, POST");return res.status(405).json({error:"Method not allowed"});}
  if(!c.ready)return res.status(503).json({error:"AI research is not configured"});
